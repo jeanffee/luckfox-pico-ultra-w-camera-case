@@ -1,0 +1,15 @@
+partdown 3
+part "天线杆" {
+  material "ABS"
+  color "#232427"
+  mass 11 g
+  bought
+  designation ""
+  // rough: about 125 long and 12.5 across at the hinge, read from a photo.
+  sketch profile on xz { half = path([0, -6 mm], line([4.5 mm, -6 mm]), arc([6.2 mm, -4 mm], radius: 2 mm, way: ccw), line([6.2 mm, 36 mm]), line([4.6 mm, 82 mm]), line([4.2 mm, 82 mm]), line([4 mm, 116 mm]), arc([0, 120 mm], radius: 4 mm, way: ccw)) }
+  stick = revolve(profile, axis: y)
+  // The fork that the hinge's neck sits in.
+  sketch gap_plan on xz { gap = rect(6.6 mm, 12 mm, center: [0, -1 mm]) }
+  fork = cut(gap_plan)
+  frame hinge = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+}

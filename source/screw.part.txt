@@ -1,0 +1,12 @@
+partdown 3
+part "M2x6 自攻螺丝" {
+  material "1018 steel"
+  color "#8a8f98"
+  bought
+  designation "M2 x 6 pan head self-tapping screw for plastic"
+  sketch shank_plan on xy { shank = circle(d: 2 mm) }
+  shank = extrude(shank_plan, 6 mm, down: true)
+  sketch head_plan on xy { head = circle(d: 3.8 mm) }
+  head = extrude(head_plan, 1.5 mm)
+  frame under = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

@@ -1,0 +1,45 @@
+partdown 3
+assembly "Luckfox 桌面摄像头" {
+  use shell = part("shell.part")
+  use base = part("base.part")
+  use plate = part("lens_plate.part")
+  use cover = part("back_cover.part")
+  use board = part("board.part")
+  use poe = part("poe.part")
+  use camera = part("camera.part")
+  use antenna = part("antenna.part")
+  use stick = part("antenna_stick.part")
+  use hinge_knob = part("hinge_knob.part")
+  use hinge_nut = part("hinge_nut.part")
+  use plate_screws = part("screw.part", copies: 4)
+  use camera_screws = part("screw.part", copies: 4)
+  use board_screws = part("screw.part", copies: 4)
+  use cover_screws = part("screw.part", copies: 4)
+
+  // The case tilts on its base. Above 0 it looks up, and below 0 down. The printed knob sets how stiff that is.
+  joint stand = fixed(world, base.desk, same_way: true)
+  joint tilt = revolute(base.hinge, shell.hinge, same_way: true, limit: -15..30 deg, at: 8.5 deg)
+  physics tilt_grip = friction(tilt, holds: 0.15 Nm)
+  joint hinge_knob_fit = fixed(base.screw_seat, hinge_knob.under, same_way: true)
+  joint hinge_nut_fit = fixed(base.nut_seat, hinge_nut.under, same_way: true)
+  joint plate_fit = fixed(shell.o, plate.o, same_way: true)
+  joint cover_fit = fixed(shell.o, cover.o, same_way: true)
+  joint board_fit = fixed(shell.o, board.o, same_way: true)
+  joint poe_fit = fixed(shell.o, poe.o, same_way: true)
+  joint camera_fit = fixed(shell.o, camera.o, same_way: true)
+  joint antenna_fit = fixed(cover.antenna_seat, antenna.seat, same_way: true)
+  joint antenna_fold = revolute(antenna.hinge, stick.hinge, same_way: true, limit: 0..90 deg, at: 90 deg)
+
+  joint plate_screw_fit = fixed(plate.screw_seats, plate_screws.under)
+  joint camera_screw_fit = fixed(camera.screw_seats, camera_screws.under)
+  joint board_screw_fit = fixed(board.screw_seats, board_screws.under)
+  joint cover_screw_fit = fixed(cover.screw_seats, cover_screws.under)
+  // The printed thread is cut loose on purpose, so it turns freely.
+  fit knob_thread = threaded(hinge_knob, hinge_nut, pitch: 2 mm)
+  fit plate_threads = threaded(plate_screws, shell, pitch: 0.8 mm)
+  fit camera_threads = threaded(camera_screws, plate, pitch: 0.8 mm)
+  fit board_threads = threaded(board_screws, cover, pitch: 0.8 mm)
+  fit cover_threads = threaded(cover_screws, shell, pitch: 0.8 mm)
+
+  check no_collisions(sweep: [])
+}

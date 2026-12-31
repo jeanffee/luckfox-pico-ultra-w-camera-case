@@ -1,0 +1,46 @@
+partdown 3
+part "镜头座" {
+  use shell = part("shell.part")
+  material "PETG"
+  color "#d8683a"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: the maker's drawing says 14 for the lens hood, and the person's photo agrees within about 0.5.
+  param lens_hole_d = 16 mm in 14..20 mm "镜头孔径（镜头罩 14）"
+  param lens_long = 16.6 mm in 14..24 mm "镜头顶端到电路板背面"
+  param hole_wide = 21 mm in 18..22 mm "摄像头螺丝孔横距"
+  param hole_high = 13.5 mm in 10..16 mm "摄像头螺丝孔竖距"
+  param screw_pilot = 1.7 mm in 1.5..1.9 mm "M2 自攻螺丝底孔"
+
+  let thick = 2.2 mm
+  let front = 6 mm
+  let back = front + thick
+  // The lens tip stays 0.8 behind the case's front, so the case takes a knock first.
+  let board_front = 0.8 mm + lens_long - 1 mm
+  let lz = shell.lens_z
+
+  // The colored disc seen around the lens, with wings for its screws.
+  sketch plate_plan on xz(-back) { plate = rect(52 mm, 27 mm, center: [0, lz], corner: 3.5 mm) + circle(d: 40 mm, center: [0, lz]) }
+  plate = extrude(plate_plan, thick)
+  // Posts hold the camera by its own four holes.
+  let cam = [[-hole_wide / 2, lz - hole_high / 2], [hole_wide / 2, lz - hole_high / 2], [-hole_wide / 2, lz + hole_high / 2], [hole_wide / 2, lz + hole_high / 2]]
+  sketch post_plan on xz(-board_front) { posts = repeat(circle(d: 5 mm), at: cam) }
+  posts = extrude(post_plan, board_front - front - 1 mm)
+  // Webs join each pair of posts, so a push on the lens can't rock them. They stop short of the lens holder's ears.
+  sketch web_plan on xz(-(board_front - 5 mm)) { webs = repeat(rect(2.4 mm, hole_high), at: [[-hole_wide / 2, lz], [hole_wide / 2, lz]]) }
+  webs = extrude(web_plan, board_front - front - 6 mm)
+
+  sketch lens_plan on xz { lens = circle(d: lens_hole_d, center: [0, lz]) }
+  lens_hole = cut(lens_plan)
+  screw_holes = hole(plate.back, at: [[-22.5 mm, lz - 10 mm], [22.5 mm, lz - 10 mm], [-22.5 mm, lz + 10 mm], [22.5 mm, lz + 10 mm]], d: 2.4 mm)
+  sketch pilot_plan on xz(-(board_front - 6 mm)) { pilots = repeat(circle(d: screw_pilot), at: cam) }
+  pilots = cut(pilot_plan, depth: 8 mm)
+  // A fine ring around the lens, for looks.
+  sketch groove_plan on xz(-5 mm) { groove = circle(d: 27 mm, center: [0, lz]) - circle(d: 25.2 mm, center: [0, lz]) }
+  groove = cut(groove_plan, depth: 1.6 mm)
+
+  frame screw_seats = axis(screw_holes, at: plate.start)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, front, lz], z: [0, -1, 0], x: [1, 0, 0])
+}

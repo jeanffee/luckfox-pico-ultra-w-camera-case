@@ -1,0 +1,97 @@
+partdown 3
+part "前壳" {
+  material "PETG"
+  color "#d9d4cb"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param width = 60 mm in 60..76 mm "外壳宽度"
+  param height = 76 mm in 76..90 mm "外壳高度"
+  // why: 47 leaves room behind the (B) camera to fold its 180 mm ribbon. The longer (A) lens needs 53.8.
+  param depth = 47 mm in 47..62 mm "前壳深度（B 款镜头用 47）"
+  param wall = 2.4 mm in 2..3 mm "壁厚"
+  param lens_z = 48 mm in 46..50 mm "镜头中心高度"
+  // why: behind the middle, so the weight stays over the base from looking down to looking up.
+  param hinge_y = 34 mm in 30..38 mm "铰链前后位置"
+  param hinge_wide = 8 mm in 6..10 mm "铰链耳厚度"
+  param screw_pilot = 1.7 mm in 1.5..1.9 mm "M2 自攻螺丝底孔"
+  param port_gap = 0.35 mm in 0.2..0.8 mm "接口四周间隙"
+
+  // Front face of the main board. Its sockets were measured on the maker's 3D model.
+  let board_y = depth - 6 mm
+  let well_deep = 6 mm
+  let hinge_drop = 12.5 mm
+  let hinge_r = 9 mm
+
+  // The soft square body.
+  sketch body_plan on xz(-depth) { outline = rect(width, height, center: [0, height / 2], corner: 10 mm) }
+  body = extrude(body_plan, depth)
+  // Eases the front edge. A bevel prints cleanly on the bed, where a round would sag.
+  front_bevel = chamfer(edges(body.end, body.sides), 2 mm)
+  // Hollows the body, open at the back.
+  hollow = shell(open: body.start, wall: wall)
+
+  // The tilting stand's lug. The base's two ears pinch it when the printed knob is turned, and friction holds the angle.
+  // why: its front slopes at 45 degrees, so it prints without supports with the face on the bed.
+  let slope = hinge_r / sqrt(2)
+  sketch lug_plan on yz(-hinge_wide / 2) {
+    web = polygon([[hinge_y - 2 * slope - hinge_drop, 0], [hinge_y - slope, -hinge_drop - slope], [hinge_y, -hinge_drop], [hinge_y + hinge_r, -hinge_drop], [hinge_y + hinge_r, 1 mm], [hinge_y - 2 * slope - hinge_drop, 1 mm]])
+    lug = web + circle(r: hinge_r, center: [hinge_y, -hinge_drop])
+  }
+  lug = extrude(lug_plan, hinge_wide)
+  sketch lug_bore_plan on yz { bore = circle(d: 10.2 mm, center: [hinge_y, -hinge_drop]) }
+  lug_bore = cut(lug_bore_plan)
+
+  // Thick ring behind the front wall that the lens well is cut into.
+  sketch ring_plan on xz(-well_deep) { outline = circle(d: 45 mm, center: [0, lens_z]) }
+  ring_block = extrude(ring_plan, well_deep - 1 mm)
+  // Posts that the lens plate is screwed to.
+  let plate_screws = [[-22.5 mm, lens_z - 10 mm], [22.5 mm, lens_z - 10 mm], [-22.5 mm, lens_z + 10 mm], [22.5 mm, lens_z + 10 mm]]
+  sketch post_plan on xz(-well_deep) { posts = repeat(circle(d: 6 mm), at: plate_screws) }
+  plate_posts = extrude(post_plan, well_deep - 1 mm)
+  // Columns for the back cover's screws. They run the full depth, so they print without supports.
+  let cover_screws = [[-19.5 mm, wall + 2.6 mm], [19.5 mm, wall + 2.6 mm], [-22 mm, height - wall - 2.7 mm], [22 mm, height - wall - 2.7 mm]]
+  sketch column_plan on xz(-depth) { columns = repeat(circle(d: 6 mm), at: cover_screws) }
+  columns = extrude(column_plan, depth - 1 mm)
+
+  // The lens well: a cone wide enough to stay out of the picture.
+  sketch well_face on xz { outline = circle(d: 43 mm, center: [0, lens_z]) }
+  sketch well_floor on xz(-well_deep) { outline = circle(d: 34 mm, center: [0, lens_z]) }
+  well = cut(loft: [well_face, well_floor])
+
+  // Pilot holes for M2 self-tapping screws.
+  sketch plate_pilot_plan on xz(-1.4 mm) { pilots = repeat(circle(d: screw_pilot), at: plate_screws) }
+  plate_pilots = cut(plate_pilot_plan, depth: 10 mm)
+  sketch cover_pilot_plan on xz(-(depth - 8 mm)) { pilots = repeat(circle(d: screw_pilot), at: cover_screws) }
+  cover_pilots = cut(cover_pilot_plan, depth: 10 mm)
+
+  // Ethernet follows its 16.04 x 13.3 socket. USB-A follows the standard's largest plug body, 16 x 8.
+  // why: the sockets are 0.9 apart, too thin for a printed bar, so the two openings join.
+  sketch right_plan on yz(width / 2 + 1 mm) {
+    window = rect(13.3 mm + 2 * port_gap, 16.04 mm + 2 * port_gap, center: [board_y - 6.75 mm, 23.2 mm], corner: 0.6 mm) + rect(16 mm + 2 * port_gap, 8 mm + 2 * port_gap, center: [board_y - 6.9 mm, 35.7 mm], corner: 0.6 mm)
+    // why: levels the two openings' far edges, or the Ethernet one would hang in the air as it prints.
+    level = polygon([[board_y - 1 mm, 14.83 mm], [board_y + 0.25 mm, 14.83 mm], [board_y + 1.45 mm, 16.03 mm], [board_y + 1.45 mm, 36 mm], [board_y - 1 mm, 36 mm]])
+  }
+  right_window = cut(right_plan, depth: 6 mm)
+  // USB-C takes the standard's largest plug body, 12.35 x 6.5, centered on the socket.
+  // why: the socket sits 3.8 inside the wall, so a hole of only its own size would stop the plug short.
+  let usb_c_wide = 6.5 mm + 2 * port_gap
+  let usb_c_half = (12.35 mm + 2 * port_gap - usb_c_wide) / 2
+  sketch usb_plan on yz(-width / 2 + 5 mm) { slot_c = slot(from: [board_y - 1.67 mm, 34 mm - usb_c_half], to: [board_y - 1.67 mm, 34 mm + usb_c_half], width: usb_c_wide) }
+  usb_c = cut(usb_plan, depth: 8 mm)
+  // Pinholes centered on the two push buttons, which are 2 x 2.
+  sketch button_plan on yz(-width / 2 + 5 mm) { pins = repeat(circle(d: 2.4 mm), at: [[board_y - 1.65 mm, 45.89 mm], [board_y - 1.65 mm, 51.69 mm]]) }
+  buttons = cut(button_plan, depth: 8 mm)
+
+  // Cool air enters low at the front and underneath, and leaves through the top.
+  sketch front_vent_plan on xz(1 mm) { slots = repeat(slot(from: [0, 10 mm], to: [0, 17 mm], width: 2 mm), at: row(from: [-10 mm, 0], to: [10 mm, 0], count: 5)) }
+  front_vents = cut(front_vent_plan, depth: 5 mm)
+  sketch top_vent_plan on xy(height) { slots = repeat(slot(from: [0, 14 mm], to: [0, board_y], width: 2 mm), at: row(from: [-12 mm, 0], to: [12 mm, 0], count: 7)) }
+  top_vents = cut(top_vent_plan, depth: 5 mm)
+  sketch low_vent_plan on xy(5 mm) { slots = repeat(slot(from: [0, 19 mm], to: [0, board_y], width: 2 mm), at: [[-15 mm, 0], [-11 mm, 0], [-7 mm, 0], [7 mm, 0], [11 mm, 0], [15 mm, 0]]) }
+  low_vents = cut(low_vent_plan, depth: 6 mm)
+
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hinge = place(origin: [0, hinge_y, -hinge_drop], z: [-1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(origin: [0, 0, height / 2], z: [0, -1, 0], x: [1, 0, 0])
+}

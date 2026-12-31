@@ -1,0 +1,35 @@
+partdown 3
+part "MIS5001 摄像头（B）" {
+  use shell = part("shell.part")
+  use plate = part("lens_plate.part")
+  material "FR4" (density: 1850 kg/m3)
+  mass 9 g
+  color "#1d1f22"
+  bought
+  designation "MIS5001 5MP Camera (B)"
+
+  // Sizes are from the maker's outline drawing for the (B) lens.
+  let lz = shell.lens_z
+  let y0 = 0.8 mm + plate.lens_long - 1 mm
+  sketch pcb_plan on xz(-(y0 + 1 mm)) { pcb = rect(25 mm, 24 mm, center: [0, lz - 3.25 mm], corner: 1 mm) }
+  pcb = extrude(pcb_plan, 1 mm)
+  // rough: the square lens holder and its two ears, scaled from the drawing.
+  sketch holder_plan on xz(-y0) { holder = rect(14 mm, 14 mm, center: [0, lz]) }
+  holder = extrude(holder_plan, 4.9 mm)
+  sketch ear_plan on xz(-y0) { ears = slot(from: [-9 mm, lz], to: [9 mm, lz], width: 4.4 mm) }
+  ears = extrude(ear_plan, 3 mm)
+  sketch barrel_plan on xz(-y0) { barrel = circle(d: 12.6 mm, center: [0, lz]) }
+  barrel = extrude(barrel_plan, y0 - 7 mm)
+  sketch hood_plan on xz(-8.3 mm) { hood = circle(d: 14 mm, center: [0, lz]) }
+  hood = extrude(hood_plan, 7.5 mm)
+  sketch mouth_a on xz(-0.8 mm) { outline = circle(d: 12.6 mm, center: [0, lz]) }
+  sketch mouth_b on xz(-4.3 mm) { outline = circle(d: 6.4 mm, center: [0, lz]) }
+  mouth = cut(loft: [mouth_a, mouth_b])
+  sketch socket_plan on xz(-(y0 + 3 mm)) { socket = rect(14.2 mm, 5 mm, center: [0, lz - 12.4 mm]) }
+  socket = extrude(socket_plan, 2.2 mm)
+  color mouth.end "#5b6f95"
+  color socket "#e6e3da"
+  holes = hole(pcb.back, at: grid(center: [0, lz], count: [2, 2], step: [21 mm, 13.5 mm]), d: 2.2 mm)
+  frame screw_seats = axis(holes, at: pcb.start)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

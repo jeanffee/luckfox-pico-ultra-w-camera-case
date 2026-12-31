@@ -1,0 +1,25 @@
+partdown 3
+part "铰链旋钮" {
+  material "PETG"
+  color "#d8683a"
+  made by print(walls: 5, infill: 60, layer: 0.16 mm)
+  or made by print(process: "SLS"), material "PA12"
+
+  param rod_d = 9.6 mm in 9.2..9.9 mm "螺杆外径"
+  param long = 20 mm in 18..24 mm "螺杆长度"
+  param pitch = 2 mm in 1.5..2.5 mm "螺距"
+
+  // The hinge pin, which is also the screw that pinches the ears.
+  sketch rod_plan on xy { rod = circle(d: rod_d) }
+  rod = extrude(rod_plan, long, down: true)
+  tip = chamfer(edges(rod.end, rod.sides), 1.2 mm)
+  turns = thread(rod.sides, pitch: pitch, length: 10.5 mm, from: rod.end)
+  // A lobed knob for finger and thumb.
+  sketch knob_plan on xy { knob = round(circle(d: 20 mm) - spin(circle(d: 5 mm, center: [11.2 mm, 0]), count: 8), 0.8 mm) }
+  knob = extrude(knob_plan, 14 mm)
+  knob_rim = chamfer(edges(knob.end, knob.sides), 0.8 mm)
+
+  // Turned so that its thread meets the nut's in the drawing.
+  frame under = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-0.6428, 0.7660, 0])
+  frame print_bed = place(origin: [0, 0, 14 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

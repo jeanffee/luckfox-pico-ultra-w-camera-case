@@ -1,0 +1,43 @@
+partdown 3
+part "Luckfox Pico Ultra W 主板" {
+  use shell = part("shell.part")
+  material "FR4" (density: 1850 kg/m3)
+  mass 32 g
+  color "#26343b"
+  bought
+  designation "Luckfox Pico Ultra W"
+
+  let y0 = shell.depth - 6 mm
+  // rough: outline, holes and sockets are from the maker's 3D model. Small chips are left out.
+  sketch pcb_plan on xz(-(y0 + 1.6 mm)) { pcb = rect(50 mm, 50 mm, center: [0, 34 mm], corner: 2 mm) }
+  pcb = extrude(pcb_plan, 1.6 mm)
+  sketch jack_plan on xz(-y0) { rj45 = rect(21.4 mm, 16.04 mm, center: [16.1 mm, 23.2 mm]) }
+  rj45 = extrude(jack_plan, 13.4 mm)
+  sketch usb_plan on xz(-y0) { usb_a = rect(19.2 mm, 7.2 mm, center: [17.05 mm, 35.7 mm]) }
+  usb_a = extrude(usb_plan, 14.15 mm)
+  sketch port_plan on yz(26.77 mm) { mouth = rect(8 mm, 11.8 mm, center: [y0 - 6.75 mm, 23.2 mm]) + rect(12 mm, 4.6 mm, center: [y0 - 6.9 mm, 35.7 mm]) }
+  port_mouths = extrude(port_plan, 9 mm, down: true)
+  sketch c_plan on yz(-26.2 mm) { c = slot(from: [y0 - 1.67 mm, 31.11 mm], to: [y0 - 1.67 mm, 36.89 mm], width: 3.16 mm) }
+  usb_c = extrude(c_plan, 7.4 mm)
+  // GPIO headers, camera and display sockets, chip, WiFi module, buttons.
+  sketch header_plan on xz(-y0) { headers = rect(32.6 mm, 5 mm, center: [-3 mm, 11.75 mm]) + rect(32.6 mm, 5 mm, center: [-3 mm, 56.25 mm]) }
+  headers = extrude(header_plan, 2.5 mm)
+  sketch pin_plan on xz(-y0) { pins = repeat(rect(0.64 mm, 0.64 mm), at: grid(center: [-3 mm, 11.75 mm], count: [13, 2], step: [2.54 mm, 2.54 mm])) + repeat(rect(0.64 mm, 0.64 mm), at: grid(center: [-3 mm, 56.25 mm], count: [13, 2], step: [2.54 mm, 2.54 mm])) }
+  pins = extrude(pin_plan, 8.3 mm)
+  sketch fpc_plan on xz(-y0) { fpc = rect(15.5 mm, 3.5 mm, center: [-8.4 mm, 22.55 mm]) + rect(25 mm, 3.5 mm, center: [-12 mm, 17.8 mm]) }
+  fpc = extrude(fpc_plan, 4.1 mm)
+  sketch chip_plan on xz(-y0) { chips = rect(6 mm, 8 mm, center: [-21.5 mm, 34 mm]) + rect(12 mm, 12 mm, center: [13.9 mm, 46.55 mm]) + rect(12.5 mm, 24.7 mm, center: [-6 mm, 40.2 mm]) }
+  chips = extrude(chip_plan, 1.8 mm)
+  sketch button_plan on xz(-y0) { buttons = rect(4 mm, 4.6 mm, center: [-23.3 mm, 45.9 mm]) + rect(4 mm, 4.6 mm, center: [-23.3 mm, 51.7 mm]) }
+  buttons = extrude(button_plan, 3.3 mm)
+  sketch solder_plan on xz(-(y0 + 4.1 mm)) { solder = rect(32 mm, 4.6 mm, center: [-3 mm, 11.75 mm]) + rect(32 mm, 4.6 mm, center: [-3 mm, 56.25 mm]) + rect(14 mm, 13 mm, center: [14 mm, 23.2 mm]) }
+  solder = extrude(solder_plan, 2.6 mm)
+  color rj45 "#b9bec2"
+  color usb_a "#b9bec2"
+  color usb_c "#b9bec2"
+  color fpc "#e6e3da"
+  color pins "#d9b65c"
+  holes = hole(pcb.end, at: [[-22.55 mm, 11.45 mm], [22.55 mm, 11.45 mm], [-22.55 mm, 56.55 mm], [22.55 mm, 56.55 mm]], d: 2.7 mm)
+  frame screw_seats = axis(holes, at: pcb.end)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

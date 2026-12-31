@@ -1,0 +1,63 @@
+partdown 3
+part "后盖" {
+  use shell = part("shell.part")
+  material "PETG"
+  color "#d9d4cb"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  param thick = 2.4 mm in 2..3 mm "后盖厚度"
+  // rough: read from a photo with a ruler, good to about 0.4. The plug's shaft came out at 10.1 and its catch at 11.3.
+  param antenna_d = 10.6 mm in 9..12 mm "天线插座孔径"
+  // rough: the photo gives about 14.5 between the flange and the catch, good to about 1.
+  param antenna_grip = 13.8 mm in 8..16 mm "天线插座夹持长度"
+  param lip_gap = 0.25 mm in 0.1..0.5 mm "定位边间隙"
+  param screw_pilot = 1.7 mm in 1.5..1.9 mm "M2 自攻螺丝底孔"
+
+  let d = shell.depth
+  let w = shell.width
+  let h = shell.height
+  let t = shell.wall
+  // The board's back face sits here, clear of the solder pins behind it.
+  let board_back = d - 4.4 mm
+  let antenna_z = h - t - 7 mm
+
+  sketch plan on xz(-(d + thick)) { outline = rect(w, h, center: [0, h / 2], corner: 10 mm) }
+  plate = extrude(plan, thick)
+  // Matches the bevel on the front.
+  rear_bevel = chamfer(edges(plate.start, plate.sides), 1.2 mm)
+
+  // Posts carry the main board by its four corner holes.
+  let board_holes = [[-22.55 mm, 11.45 mm], [22.55 mm, 11.45 mm], [-22.55 mm, 56.55 mm], [22.55 mm, 56.55 mm]]
+  sketch post_plan on xz(-(d + 1 mm)) { posts = repeat(circle(d: 6 mm), at: board_holes) }
+  board_posts = extrude(post_plan, d + 1 mm - board_back)
+  // Short edges drop inside the shell and line the cover up.
+  let lx = w / 2 - t - lip_gap - 0.8 mm
+  sketch lip_plan on xz(-(d + 1 mm)) {
+    side_lips = rect(1.6 mm, 30 mm, center: [lx, 34 mm]) + rect(1.6 mm, 30 mm, center: [-lx, 34 mm])
+    low_lip = rect(24 mm, 1.6 mm, center: [0, t + lip_gap + 0.8 mm])
+  }
+  lips = extrude(lip_plan, 3 mm)
+  // A collar that the antenna's split plug clicks through.
+  sketch collar_plan on xz(-(d + 1 mm)) { collar = circle(d: antenna_d + 3.2 mm, center: [0, antenna_z]) }
+  collar = extrude(collar_plan, antenna_grip - thick + 1 mm)
+  sketch antenna_plan on xz { bore = circle(d: antenna_d, center: [0, antenna_z]) }
+  antenna_hole = cut(antenna_plan)
+  // Leads the plug's catch in.
+  antenna_lead_in = chamfer(edges(antenna_hole.walls, plate.start), 0.8 mm)
+
+  sketch pilot_plan on xz(-(board_back - 1 mm)) { pilots = repeat(circle(d: screw_pilot), at: board_holes) }
+  board_pilots = cut(pilot_plan, depth: 6.4 mm)
+  // Screws from the back, with sunk heads.
+  let cover_screws = [[-19.5 mm, t + 2.6 mm], [19.5 mm, t + 2.6 mm], [-22 mm, h - t - 2.7 mm], [22 mm, h - t - 2.7 mm]]
+  screw_holes = hole(plate.back, at: cover_screws, d: 2.4 mm, counterbore_d: 4.2 mm, counterbore_depth: 1 mm)
+
+  // Slots let the heat of the board and the PoE module out.
+  sketch vent_plan on xz { slots = repeat(slot(from: [-15 mm, 0], to: [15 mm, 0], width: 2 mm), at: row(from: [0, 17 mm], to: [0, 53 mm], count: 10)) }
+  vents = cut(vent_plan)
+
+  frame screw_seats = axis(screw_holes, at: screw_holes.counterbore_floor)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame antenna_seat = place(origin: [0, d + thick, antenna_z], z: [0, 1, 0], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, d + thick, h / 2], z: [0, 1, 0], x: [1, 0, 0])
+}

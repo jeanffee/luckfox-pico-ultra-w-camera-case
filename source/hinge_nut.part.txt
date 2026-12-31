@@ -1,0 +1,21 @@
+partdown 3
+part "铰链螺母" {
+  use knob = part("hinge_knob.part")
+  material "PETG"
+  color "#d8683a"
+  made by print(walls: 5, infill: 60, layer: 0.16 mm)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: 0.25 of room on each flank, since printed threads come out fat.
+  param slack = 1 mm in 0.5..1.2 mm "螺纹松量"
+  param across = 16 mm in 15.6..16.2 mm "对边宽度"
+
+  let inner_d = knob.rod_d + slack - 1.0825 * knob.pitch
+  sketch plan on xy { nut = turn(ngon(6, across: across), 30 deg) - circle(d: inner_d) }
+  nut = extrude(plan, 6 mm)
+  // Opens both ends, so the screw finds its way in.
+  leads = chamfer(edges(nut.end + nut.start, nut.side(nut), circular), 1 mm)
+  turns = thread(nut.near([inner_d / 2, 0, 3 mm]), pitch: knob.pitch)
+  frame under = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

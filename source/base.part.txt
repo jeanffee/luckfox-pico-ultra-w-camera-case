@@ -1,0 +1,57 @@
+partdown 3
+part "可调底座" {
+  use shell = part("shell.part")
+  material "PETG"
+  color "#d9d4cb"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  param wide = 74 mm in 64..100 mm "底座宽度"
+  param front_reach = 40 mm in 34..60 mm "铰链前方长度"
+  // why: long enough to stand at the steepest angle with the antenna folded back.
+  param back_reach = 50 mm in 46..80 mm "铰链后方长度"
+  param thick = 4 mm in 3..6 mm "底板厚度"
+  // why: thin enough to bend shut on the lug by hand, even if the gap prints wide.
+  param ear = 3.6 mm in 3.2..6 mm "立耳厚度"
+  // why: deep enough for the printed nut, with a wall behind it for the nut to pull on.
+  param nut_ear = 8.5 mm in 8..10 mm "螺母侧立耳厚度"
+  param slip = 0.18 mm in 0.1..0.4 mm "铰链单侧间隙"
+
+  // why: the ears have to bend shut on the lug, so they stand 15 tall below the knob.
+  let axis_z = thick + 15 mm
+  let ear_r = 11.5 mm
+  let inner = shell.hinge_wide / 2 + slip
+
+  // The foot plate. The hinge is at x 0, y 0.
+  sketch plate_plan on xy { outline = rect(wide, front_reach + back_reach, center: [0, (back_reach - front_reach) / 2], corner: 14 mm) }
+  plate = extrude(plate_plan, thick)
+  rim_bevel = chamfer(edges(plate.top, plate.sides), 1.2 mm)
+
+  // Two ears take the case's lug between them.
+  sketch ear_plan on yz(inner) {
+    ear_shape = circle(r: ear_r, center: [0, axis_z]) + polygon([[-13 mm, thick - 1 mm], [13 mm, thick - 1 mm], [13 mm, thick], [ear_r, axis_z], [-ear_r, axis_z], [-13 mm, thick]])
+  }
+  right_ear = extrude(ear_plan, ear)
+  sketch left_ear_plan on yz(-(inner + nut_ear)) {
+    ear_shape = circle(r: ear_r, center: [0, axis_z]) + polygon([[-13 mm, thick - 1 mm], [13 mm, thick - 1 mm], [13 mm, thick], [ear_r, axis_z], [-ear_r, axis_z], [-13 mm, thick]])
+  }
+  left_ear = extrude(left_ear_plan, nut_ear)
+  // Eases the ears' outer feet, where they bend when the knob is tightened.
+  ear_feet = fillet(edges(plate.top, right_ear + left_ear, concave), 1.5 mm)
+
+  // Leads the case's lug in between the ears.
+  right_lead = chamfer(edges(right_ear.start, right_ear.sides, convex), 0.6 mm)
+  left_lead = chamfer(edges(left_ear.end, left_ear.sides, convex), 0.6 mm)
+
+  // The printed knob is the hinge pin. Its printed nut sits in the left ear, so it can't turn.
+  sketch bore_plan on yz { bore = circle(d: 10.2 mm, center: [0, axis_z]) }
+  bore = cut(bore_plan)
+  sketch nut_plan on yz(-(inner + nut_ear - 6 mm)) { nut = move(turn(ngon(6, across: 16.4 mm), 30 deg), by: [0, axis_z]) }
+  nut_pocket = cut(nut_plan, depth: 9 mm)
+
+  frame hinge = place(origin: [0, 0, axis_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame screw_seat = place(origin: [inner + ear, 0, axis_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame nut_seat = place(origin: [-(inner + nut_ear - 6 mm), 0, axis_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame desk = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.bottom, at: [0, 0])
+}

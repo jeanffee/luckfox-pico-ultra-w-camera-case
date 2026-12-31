@@ -1,0 +1,20 @@
+partdown 3
+part "折叠 WiFi 天线底座" {
+  material "ABS"
+  color "#232427"
+  bought
+  designation "2.4G antenna with IPEX lead (already owned)"
+  // rough: every size is read from a photo with a ruler, good to about 0.5.
+  sketch flange_plan on xy { flange = circle(d: 13.5 mm) }
+  flange = extrude(flange_plan, 2.4 mm)
+  sketch shaft_plan on xy { shaft = circle(d: 10.1 mm) }
+  shaft = extrude(shaft_plan, 18.4 mm, down: true)
+  sketch catch_plan on xy(-14.5 mm) { catch = circle(d: 11.3 mm) }
+  catch_ring = extrude(catch_plan, 2 mm, down: true)
+  sketch slit_plan on xz { slit = rect(1.6 mm, 14 mm, center: [0, -11.5 mm]) }
+  slit = cut(slit_plan)
+  sketch neck_plan on xy(2 mm) { neck = rect(6 mm, 7 mm) }
+  neck = extrude(neck_plan, 5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hinge = place(origin: [0, 0, 9.5 mm], z: [1, 0, 0], x: [0, 0, 1])
+}
