@@ -8,6 +8,12 @@ A 3D-printed desktop camera case for the **Luckfox Pico Ultra W**. It holds the 
 
 > **⚠️ Not test-printed yet.** Sizes come from the maker's published data, measurements from photos, and software checks. All pictures are renders. Print the small parts first to check the fit, and please open an issue with your results.
 
+## What is inside
+
+![Exploded view](exploded.en.png)
+
+From front to back: front shell, lens holder, camera, PoE module, board, back cover and antenna. The printed knob and nut lock the base. The board, camera, PoE module and antenna are simplified models, and the camera ribbon and antenna lead are not shown.
+
 ## Hardware
 
 | Part | Notes |
